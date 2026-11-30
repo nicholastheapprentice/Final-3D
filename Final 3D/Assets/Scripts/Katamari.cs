@@ -7,91 +7,157 @@ public class Katamari : MonoBehaviour
     [SerializeField] private AudioSource _bonkAudioSource;
     [SerializeField] private AudioSource _unequipAudioSource;
     [SerializeField] private float _radiusGrowAmount = 1.0f;
-    [SerializeField] private Collider _katamariCollider;
+    [SerializeField] private SphereCollider _katamariCollider;
     [SerializeField] private Transform _sphereTransform;
 
-    // Add a member variable to represent a LIST of all of the Collectable 
-    //      objects we've collected named _katamariCollection.
-    // Then, uncomment the code in SetSpherePosition().
+    private readonly List<Collectable> _katamariCollection = new List<Collectable>();
+    private readonly Collider[] _obstacleOverlaps = new Collider[32];
+    private HashSet<Collider> _touchedObstacles = new HashSet<Collider>();
+    private HashSet<Collider> _nearbyObstacles = new HashSet<Collider>();
+    private Player _player;
+    private Vector3 _initialScale;
+    private Vector3 _initialSpherePosition;
+    private Vector3 _lastPlayerPosition;
+    private float _initialRadius;
+    private float _nextObstacleHitTime;
 
-    // ------------------------------------------------------------------------
-    // There's probably a member variable you need to declare in a built-in
-    //      Unity method that runs once, before Update starts...
-    
+    private float Radius => _katamariCollider.radius * _sphereTransform.lossyScale.x;
 
-    // ------------------------------------------------------------------------
+    private void Awake()
+    {
+        _player = GetComponentInParent<Player>();
+        _lastPlayerPosition = _player.transform.position;
+        _initialScale = _sphereTransform.localScale;
+        _initialSpherePosition = _sphereTransform.localPosition;
+        _initialRadius = Radius;
+
+        // The player's Rigidbody handles movement. The ball follows as a trigger.
+        Rigidbody body = GetComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        _katamariCollider.isTrigger = true;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!_player.isActiveAndEnabled)
+        {
+            return;
+        }
+
+        Vector3 center = _sphereTransform.position;
+        float radius = Radius;
+        // Resizing the trigger can restart Unity overlap events. Keep a hit latched until the ball clears the obstacle.
+        int overlapCount = Physics.OverlapSphereNonAlloc(center, radius + 0.3f, _obstacleOverlaps,
+            Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        _nearbyObstacles.Clear();
+        bool newHit = false;
+        for (int index = 0; index < overlapCount; index++)
+        {
+            Collider obstacle = _obstacleOverlaps[index];
+            if (!obstacle.CompareTag("Obstacle"))
+            {
+                continue;
+            }
+
+            if (_touchedObstacles.Contains(obstacle))
+            {
+                _nearbyObstacles.Add(obstacle);
+            }
+            else if ((obstacle.ClosestPoint(center) - center).sqrMagnitude <= radius * radius)
+            {
+                _nearbyObstacles.Add(obstacle);
+                newHit = true;
+            }
+        }
+
+        (_touchedObstacles, _nearbyObstacles) = (_nearbyObstacles, _touchedObstacles);
+        if (newHit && Time.fixedTime >= _nextObstacleHitTime)
+        {
+            _nextObstacleHitTime = Time.fixedTime + 0.4f;
+            DropRandomItem();
+        }
+    }
+
     private void OnTriggerEnter(Collider otherCollider)
     {
-        // Find the Collectable Component on the object we collided with.
-        // Modify this if statement to ALSO check and make sure the Collectable
-        //      actually exists, since we might collide with other kinds of objects too.
+        OnTriggerStay(otherCollider);
+    }
 
-        if(otherCollider.bounds.extents.magnitude <= _katamariCollider.bounds.extents.magnitude) {
-            // Grow the SPHERE OBJECT, which should be a CHILD of the Katamari object,
-            //      by _radiusGrowAmount.
-            // AFTER growing the sphere, call SetSpherePosition() to update the sphere's position.
-
-            // Add the new Collectable to our list of hit objects.
-            
-
-            // Tell the Collectable that we want to collect it.
-
-            // If the object has an NPC Component, let it know about being collected
-            //      by calling PickUp on the NPC.
-            
-
-            _equipAudioSource.Play();
+    private void OnTriggerStay(Collider otherCollider)
+    {
+        if (_player.isActiveAndEnabled && !otherCollider.CompareTag("Obstacle"))
+        {
+            // A nearby object can become collectible after the ball grows.
+            TryCollect(otherCollider);
         }
     }
 
-    // ------------------------------------------------------------------------
-    private void OnCollisionEnter (Collision collision)
+    private void TryCollect(Collider otherCollider)
     {
-        // Modify this if statement to ALSO check if we have any entries in our
-        //  katamari collection.
-        if(collision.gameObject.tag.Equals("Obstacle"))
+        Collectable item = otherCollider.GetComponentInParent<Collectable>();
+        if (item == null || !item.CanCollect || item.MeasureHalfSize() >= Radius)
         {
-            // SHRINK the katamari SPHERE by _radiusGrowAmount.
-            // AFTER changing its size, call SetSpherePosition() to fix its position.
-            
-
-            // Grab a RANDOM member of our katamari collection.
-            // Generate a position to drop it at- preferably by launching it far above the katamari sphere.
-            // Then, DROP that Collectable.
-
-            // Finally, remove the entry from the _katamariCollection.
-
-            _unequipAudioSource.Play();
+            return;
         }
+
+        Vector3 contactDirection = (otherCollider.bounds.center - _sphereTransform.position).normalized;
+        if (contactDirection == Vector3.zero)
+        {
+            contactDirection = -_player.transform.forward;
+        }
+
+        _katamariCollection.Add(item);
+        ResizeSphere();
+        item.Collect(_sphereTransform, _sphereTransform.position + contactDirection * Radius);
+        _equipAudioSource?.Play();
     }
 
-    // ------------------------------------------------------------------------
-    // Uncomment this method by removing the /* and */ AFTER you've added the
-    //      _katamariCollection member variable.
-    // You don't need to code anything else in this method :)
-    // This method sets up the sphere to be in the corret position in front
-    //      of the player, and ensures all of the objects inside the katamari
-    //      remain in its center.
-    /*
-    private void SetSpherePosition ()
+    private void DropRandomItem()
     {
-        // place the sphere in front of the player
-        _sphereTransform.position = transform.parent.position +
-                transform.parent.up * _sphereTransform.lossyScale.x/2.0f +
-                transform.parent.forward * (_sphereTransform.lossyScale.x/2.0f + 1.0f);
-
-        // move all of the katamari objects to the new katamari center
-        foreach(Collectable collectable in _katamariCollection)
+        if (_katamariCollection.Count == 0)
         {
-            if(collectable != null)
+            _bonkAudioSource?.Play();
+            return;
+        }
+
+        int index = Random.Range(0, _katamariCollection.Count);
+        Collectable item = _katamariCollection[index];
+        _katamariCollection.RemoveAt(index);
+        Vector3 dropPosition = _sphereTransform.position + Vector3.up * (Radius + item.HalfSize + 0.25f);
+        item.Drop(dropPosition);
+        ResizeSphere();
+        _unequipAudioSource?.Play();
+    }
+
+    private void ResizeSphere()
+    {
+        Vector3 previousScale = _sphereTransform.localScale;
+        _sphereTransform.localScale = _initialScale + Vector3.one * (_radiusGrowAmount * _katamariCollection.Count);
+
+        // Keep the bottom near the ground and the back of the ball in front of the player.
+        float radiusChange = Radius - _initialRadius;
+        _sphereTransform.localPosition = _initialSpherePosition + (Vector3.up + Vector3.forward) * radiusChange;
+
+        foreach (Collectable item in _katamariCollection)
+        {
+            if (item.transform.parent == _sphereTransform)
             {
-                collectable.transform.position = _sphereTransform.position;   
-            }
-            else
-            {
-                Debug.LogError("null item in katamari collectables list");
+                item.transform.localScale *= previousScale.x / _sphereTransform.localScale.x;
             }
         }
     }
-    */
+
+    public void Roll()
+    {
+        Vector3 playerPosition = _player.transform.position;
+        Vector3 movement = Vector3.ProjectOnPlane(playerPosition - _lastPlayerPosition, Vector3.up);
+        _lastPlayerPosition = playerPosition;
+        if (movement.sqrMagnitude > 0.000001f)
+        {
+            Vector3 axis = Vector3.Cross(Vector3.up, movement).normalized;
+            float angle = movement.magnitude / Radius * Mathf.Rad2Deg;
+            _sphereTransform.Rotate(axis, angle, Space.World);
+        }
+    }
 }

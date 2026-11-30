@@ -2,53 +2,87 @@ using UnityEngine;
 
 // Add an enum to represent an item's rarity.
 
+[RequireComponent(typeof(Rigidbody))]
 public class Collectable : MonoBehaviour
 {
     // Add a member varible to represent each collectable's rarity. Make sure
     //      it can be tuned from the Inspector.
 
     private Collider[] _colliders;
+    private bool[] _enabledBeforeCollection;
     private Rigidbody _rigidbody;
-    private GameController _gameController;
+    private NPC _npc;
+    private bool _collected;
+    private float _canCollectAfter;
 
-    // ------------------------------------------------------------------------
-    private void Start ()
+    public bool CanCollect => !_collected && Time.time >= _canCollectAfter;
+    public float HalfSize { get; private set; }
+
+    private void Awake()
     {
-        _gameController = FindFirstObjectByType<GameController>();
+        _rigidbody = GetComponent<Rigidbody>();
+        _npc = GetComponent<NPC>();
+        _colliders = GetComponentsInChildren<Collider>();
+        _enabledBeforeCollection = new bool[_colliders.Length];
     }
 
-    // ------------------------------------------------------------------------
-    // You might want to add parameters to this method.
-    public void Collect ()
+    public float MeasureHalfSize()
     {
-        // Set the new parent and position of the Collectable.
-        // Disable all of this object's colliders.
+        Bounds combinedBounds = default;
+        bool hasBounds = false;
+        foreach (Collider itemCollider in _colliders)
+        {
+            if (!itemCollider.enabled || itemCollider.attachedRigidbody != _rigidbody)
+            {
+                continue;
+            }
 
-        // This line sets the rigidbody to kinematic so it'll stop using physics.
-        // (You don't need to change this.)
+            if (hasBounds)
+            {
+                combinedBounds.Encapsulate(itemCollider.bounds);
+            }
+            else
+            {
+                combinedBounds = itemCollider.bounds;
+                hasBounds = true;
+            }
+        }
+
+        Vector3 extents = combinedBounds.extents;
+        HalfSize = Mathf.Max(extents.x, Mathf.Max(extents.y, extents.z));
+        return HalfSize;
+    }
+
+    public void Collect(Transform sphere, Vector3 position)
+    {
+        _collected = true;
+        _npc?.PickUp();
         _rigidbody.isKinematic = true;
 
-        // Tell the GameController that we collected this item.
+        for (int index = 0; index < _colliders.Length; index++)
+        {
+            _enabledBeforeCollection[index] = _colliders[index].enabled;
+            _colliders[index].enabled = false;
+        }
+
+        transform.SetParent(sphere, true);
+        transform.position = position;
     }
 
-    // ------------------------------------------------------------------------
-    // You might want to add parameters to this method.
-    public void Drop ()
+    public void Drop(Vector3 position)
     {
-        // Reset this object's parent so it's no longer attached to the Katamari,
-        //  and give it a new position ABOVE the Katamari sphere.
-        
+        _collected = false;
+        _canCollectAfter = Time.time + 0.75f;
+        transform.SetParent(null, true);
+        transform.position = position;
 
-        // Enable all of this object's colliders.
-        
+        for (int index = 0; index < _colliders.Length; index++)
+        {
+            _colliders[index].enabled = _enabledBeforeCollection[index];
+        }
 
-        // This line sets the rigidbody to kinematic so it'll start using physics again.
-        // (You don't need to change this.)
         _rigidbody.isKinematic = false;
-
-        // Add a force to the rigidbody to make it fly upwards.
-
-        // Tell the UI that we removed this item.
-        
+        _rigidbody.linearVelocity = Vector3.up * 4f;
+        _rigidbody.angularVelocity = Vector3.zero;
     }
 }

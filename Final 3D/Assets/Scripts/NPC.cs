@@ -12,6 +12,15 @@ public class NPC : MonoBehaviour
     private Transform _playerTransform;
     private bool _wasCaptured;
 
+    private void Awake()
+    {
+        // Let the NavMeshAgent move the gecko until the ball picks it up.
+        if (TryGetComponent(out Rigidbody body))
+        {
+            body.isKinematic = true;
+        }
+    }
+
     // ------------------------------------------------------------------------
     // You don't need to code anything in this method :)
     private void Start()
@@ -22,11 +31,14 @@ public class NPC : MonoBehaviour
     // ------------------------------------------------------------------------
     private void Update()
     {
+        if (!_navAgent.isOnNavMesh)
+        {
+            return;
+        }
+
         if (Vector3.Distance(transform.position, _playerTransform.position) <= _interactDistance)
         {
-            // Use the GetPositionAwayFromPlayer() method to set this object's
-            //      NavMeshAgent destination.
-            // If used properly, this will make the NPC run away from the player.
+            _navAgent.SetDestination(GetPositionAwayFromPlayer());
         }
 
         _animator.SetBool("running", _navAgent.velocity.magnitude > 0.0f);
@@ -53,6 +65,7 @@ public class NPC : MonoBehaviour
         _wasCaptured = true;
         _navAgent.enabled = false;
         enabled = false;
+        _animator.SetBool("running", false);
         _animator.SetBool("trapped", true);
     }
 

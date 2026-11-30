@@ -8,6 +8,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private float _maxTimeSeconds;
     [SerializeField] private GameObject _startGameUI;
     [SerializeField] private GameObject _gameOverUI;
+    [SerializeField] private TMP_Text _timerText;
 
     // Add member variables to store references to all of the UI text.
 
@@ -16,6 +17,7 @@ public class GameController : MonoBehaviour
     private int _rarePoints;
 
     private float _timeRemaining;
+    private int _displayedSeconds = -1;
     private bool _runGame;
 
     // ------------------------------------------------------------------------
@@ -23,6 +25,8 @@ public class GameController : MonoBehaviour
     private void Start()
     {
         SetGameEnabled(false);
+        _timeRemaining = _maxTimeSeconds;
+        UpdateTimerText();
         UpdatePointsText();
     }
 
@@ -31,9 +35,8 @@ public class GameController : MonoBehaviour
     {
         if (_runGame)
         {
-            _timeRemaining -= Time.deltaTime;
-            
-            // Update the game timer text.
+            _timeRemaining = Mathf.Max(0f, _timeRemaining - Time.deltaTime);
+            UpdateTimerText();
 
             if (_timeRemaining <= 0)
             {
@@ -52,7 +55,17 @@ public class GameController : MonoBehaviour
 
         _timeRemaining = _maxTimeSeconds;
         
-        // Update the game timer text.
+        UpdateTimerText();
+    }
+
+    private void UpdateTimerText()
+    {
+        int seconds = Mathf.CeilToInt(_timeRemaining);
+        if (_timerText != null && seconds != _displayedSeconds)
+        {
+            _timerText.text = $"Time: {seconds}";
+            _displayedSeconds = seconds;
+        }
     }
 
     // ------------------------------------------------------------------------

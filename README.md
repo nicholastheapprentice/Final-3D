@@ -1,7 +1,7 @@
 # GDIM 31 Final: 3D
 ## Devlogs
 ### Milestone 1
-TODO.
+After creating the terrain, I tested the game but the deer is not moving. I found it's a collider problem, so I set the player character 0.5 units above the ground.
 
 ### Milestone 2
 TODO.
@@ -9,10 +9,10 @@ TODO.
 ## Playtesting Reports
 ### Milestone 1
 #### Report 1
-TODO.
+Basic mechanics of this game works good. The level seems polished and goal is clear. However, I noticed that the player character moves quite slow, and I suspect this is a Update() problem, or they used some time related codes in an unusual manner.
 
 #### Report 2
-TODO.
+Their game is well-polished, despite that some large items could bounce into the air, but I suppose that is a hard-to-fix collider problem directly related to Unity's collider mechanics. Also, I noticed that the katamari keeps growing even if an item bounced out after been captured.
 
 ### Milestone 2
 #### Report 1

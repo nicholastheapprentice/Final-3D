@@ -1,8 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Player : MonoBehaviour
 {
-    [SerializeField] private float _torqueForce;
     [SerializeField] private Rigidbody _ballRigidbody;
     [SerializeField] private Rigidbody _playerRigidbody;
     [SerializeField] private Animator _animator;
@@ -13,14 +13,23 @@ public class Player : MonoBehaviour
     private Transform _cameraTrans;
     private float _rotationX;
     private float _rotationY;
-    private bool _isGrounded;
+    private Vector2 _moveInput;
+    private bool _jumpRequested;
+    private bool _jumpInProgress;
+    private Katamari _katamari;
+    private readonly HashSet<Collider> _groundContacts = new HashSet<Collider>();
 
     // ------------------------------------------------------------------------
-    // You don't need to code anything in this method :)
-    private void Start()
+    private void Awake()
     {
-        Cursor.lockState = CursorLockMode.Locked;
+        if (_playerRigidbody == null)
+        {
+            _playerRigidbody = GetComponent<Rigidbody>();
+        }
+
+        _katamari = _ballRigidbody.GetComponent<Katamari>();
         _cameraTrans = Camera.main.transform;
+        _rotationX = transform.eulerAngles.y;
     }
 
     // ------------------------------------------------------------------------
@@ -36,24 +45,97 @@ public class Player : MonoBehaviour
         _rotationX += mouseX * _mouseSensitivity;
 
         _cameraTrans.localEulerAngles = new Vector3(-_rotationY, 0, 0);
-        transform.localEulerAngles = new Vector3(0, _rotationX, 0);
 
-        // Code the player's left/right movement and jump using the veritcal
-        //      and horizontal input.
-        float vertical = Input.GetAxis("Vertical");
-        float horizontal = Input.GetAxis("Horizontal");
-        
-
-        // This rotates the ball as you move.
-        // You don't need to change this code.
-        _ballRigidbody.AddTorque((
-            ((horizontal + mouseX * _mouseSensitivity) * transform.forward) +
-            (vertical * transform.right))
-            * _torqueForce
-        );
+        _moveInput = Vector2.ClampMagnitude(new Vector2(
+            Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
+        _jumpRequested |= Input.GetKeyDown(KeyCode.Space) && _groundContacts.Count > 0;
     }
 
-    // ------------------------------------------------------------------------
-    // Utilize a COLLISION method to prevent the player from double jumping.
-    // The player should only be able to jump after making contact with the ground.
+    private void FixedUpdate()
+    {
+        if (_playerRigidbody == null)
+        {
+            return;
+        }
+
+        Quaternion facing = Quaternion.Euler(0f, _rotationX, 0f);
+        _playerRigidbody.MoveRotation(facing);
+
+        Vector3 currentVelocity = _playerRigidbody.linearVelocity;
+        Vector3 move = facing * new Vector3(_moveInput.x, 0f, _moveInput.y) * _moveSpeed;
+        if (_jumpRequested && _groundContacts.Count > 0)
+        {
+            currentVelocity.y = _jump;
+            _jumpInProgress = true;
+            _groundContacts.Clear();
+        }
+
+        _jumpRequested = false;
+        _playerRigidbody.linearVelocity = new Vector3(move.x, currentVelocity.y, move.z);
+
+        if (_animator != null)
+        {
+            bool grounded = _groundContacts.Count > 0;
+            Vector3 planarVelocity = new Vector3(currentVelocity.x, 0f, currentVelocity.z);
+            _animator.SetBool("IsGrounded", grounded);
+            _animator.SetBool("IsWalking", _moveInput.sqrMagnitude > 0f && planarVelocity.sqrMagnitude > 0.01f);
+        }
+    }
+
+    private void LateUpdate()
+    {
+        _katamari.Roll();
+    }
+
+    private void OnDisable()
+    {
+        _jumpRequested = false;
+        _moveInput = Vector2.zero;
+        if (_playerRigidbody != null && !_playerRigidbody.isKinematic)
+        {
+            Vector3 velocity = _playerRigidbody.linearVelocity;
+            _playerRigidbody.linearVelocity = new Vector3(0f, velocity.y, 0f);
+        }
+
+        if (_animator != null)
+        {
+            _animator.SetBool("IsWalking", false);
+        }
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        UpdateGroundContact(collision);
+    }
+
+    private void OnCollisionStay(Collision collision)
+    {
+        UpdateGroundContact(collision);
+    }
+
+    private void OnCollisionExit(Collision collision)
+    {
+        _groundContacts.Remove(collision.collider);
+    }
+
+    private void UpdateGroundContact(Collision collision)
+    {
+        if (!collision.collider.CompareTag("Ground") ||
+            (_jumpInProgress && _playerRigidbody.linearVelocity.y > 0.05f))
+        {
+            return;
+        }
+
+        for (int contactIndex = 0; contactIndex < collision.contactCount; contactIndex++)
+        {
+            if (collision.GetContact(contactIndex).normal.y >= 0.6f)
+            {
+                _groundContacts.Add(collision.collider);
+                _jumpInProgress = false;
+                return;
+            }
+        }
+
+        _groundContacts.Remove(collision.collider);
+    }
 }
