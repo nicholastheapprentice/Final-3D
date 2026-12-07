@@ -7751,7 +7751,36 @@ SkinnedMeshRenderer:
   - {fileID: 5099789581276192967}
   - {fileID: 947478884661788485}
   - {fileID: 796590737514789062}
-  m_BlendShapeWeights: []
+  m_BlendShapeWeights:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
   m_RootBone: {fileID: 1885618984734815174}
   m_AABB:
     m_Center: {x: 4.656613e-10, y: -0.002633009, z: 0.0132713355}
@@ -8493,7 +8522,7 @@ Animator:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6970421558965573327}
   m_Enabled: 1
-  m_Avatar: {fileID: 0}
+  m_Avatar: {fileID: 9000000, guid: 729780aabb3bbda4a8e4da360a0ea2f8, type: 3}
   m_Controller: {fileID: 9100000, guid: fcc7836bd02a90c449ec45ee267d76e6, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
