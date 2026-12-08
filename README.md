@@ -4,7 +4,7 @@
 After creating the terrain, I tested the game but the deer is not moving. I found it's a collider problem, so I set the player character 0.5 units above the ground.
 
 ### Milestone 2
-TODO.
+I playtested the game for several times and noticed that the camera shakes violently from side to side under certain conditions. I paused the test, but the camera continues to shake without any player input. I suppose it is a problem related to rigidbody settings. Thus, I modified Player.Awake() to lock the physical rotation of the character, so that it only rotates based on mouse input.
 
 ## Playtesting Reports
 ### Milestone 1
