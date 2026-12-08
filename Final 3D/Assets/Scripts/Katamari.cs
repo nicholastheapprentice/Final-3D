@@ -6,6 +6,7 @@ public class Katamari : MonoBehaviour
     [SerializeField] private AudioSource _equipAudioSource;
     [SerializeField] private AudioSource _bonkAudioSource;
     [SerializeField] private AudioSource _unequipAudioSource;
+    [SerializeField] private GameController _gameController;
     [SerializeField] private float _radiusGrowAmount = 1.0f;
     [SerializeField] private SphereCollider _katamariCollider;
     [SerializeField] private Transform _sphereTransform;
@@ -110,6 +111,7 @@ public class Katamari : MonoBehaviour
         _katamariCollection.Add(item);
         ResizeSphere();
         item.Collect(_sphereTransform, _sphereTransform.position + contactDirection * Radius);
+        _gameController?.CollectItem(item.Rarity);
         _equipAudioSource?.Play();
     }
 
@@ -126,6 +128,7 @@ public class Katamari : MonoBehaviour
         _katamariCollection.RemoveAt(index);
         Vector3 dropPosition = _sphereTransform.position + Vector3.up * (Radius + item.HalfSize + 0.25f);
         item.Drop(dropPosition);
+        _gameController?.RemoveItem(item.Rarity);
         ResizeSphere();
         _unequipAudioSource?.Play();
     }

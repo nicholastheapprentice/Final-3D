@@ -11,6 +11,7 @@ public class Player : MonoBehaviour
     [SerializeField] private float _mouseSensitivity;
 
     private Transform _cameraTrans;
+    private Vector3 _cameraOffset;
     private float _rotationX;
     private float _rotationY;
     private Vector2 _moveInput;
@@ -27,24 +28,24 @@ public class Player : MonoBehaviour
             _playerRigidbody = GetComponent<Rigidbody>();
         }
 
+        // Physics contacts can move the player, but only mouse input should turn them.
+        _playerRigidbody.constraints |= RigidbodyConstraints.FreezeRotation;
+
         _katamari = _ballRigidbody.GetComponent<Katamari>();
         _cameraTrans = Camera.main.transform;
+        _cameraOffset = _cameraTrans.localPosition;
         _rotationX = transform.eulerAngles.y;
     }
 
     // ------------------------------------------------------------------------
     private void Update()
     {
-        // Rotates the player based on where the mouse is pointed.
-        // You don't need to change this code.
         float mouseY = Input.GetAxis("Mouse Y");
         _rotationY += mouseY * _mouseSensitivity;
         _rotationY = Mathf.Clamp(_rotationY, -60.0f, 60.0f);
 
         float mouseX = Input.GetAxis("Mouse X");
         _rotationX += mouseX * _mouseSensitivity;
-
-        _cameraTrans.localEulerAngles = new Vector3(-_rotationY, 0, 0);
 
         _moveInput = Vector2.ClampMagnitude(new Vector2(
             Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
@@ -59,7 +60,11 @@ public class Player : MonoBehaviour
         }
 
         Quaternion facing = Quaternion.Euler(0f, _rotationX, 0f);
-        _playerRigidbody.MoveRotation(facing);
+        // MoveRotation is constrained by the solver on this dynamic body.
+        if (Mathf.Abs(Mathf.DeltaAngle(_playerRigidbody.rotation.eulerAngles.y, _rotationX)) > 0.01f)
+        {
+            _playerRigidbody.rotation = facing;
+        }
 
         Vector3 currentVelocity = _playerRigidbody.linearVelocity;
         Vector3 move = facing * new Vector3(_moveInput.x, 0f, _moveInput.y) * _moveSpeed;
@@ -84,6 +89,10 @@ public class Player : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Follow the interpolated player position without inheriting the physics pose's rotation.
+        Quaternion facing = Quaternion.Euler(0f, _rotationX, 0f);
+        Quaternion view = Quaternion.Euler(-_rotationY, _rotationX, 0f);
+        _cameraTrans.SetPositionAndRotation(transform.position + facing * _cameraOffset, view);
         _katamari.Roll();
     }
 

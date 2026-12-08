@@ -10,7 +10,14 @@ public class GameController : MonoBehaviour
     [SerializeField] private GameObject _gameOverUI;
     [SerializeField] private TMP_Text _timerText;
 
-    // Add member variables to store references to all of the UI text.
+    [SerializeField] private GameObject _liveScoreUI;
+    [SerializeField] private TMP_Text _liveCommonText;
+    [SerializeField] private TMP_Text _liveUncommonText;
+    [SerializeField] private TMP_Text _liveRareText;
+    [SerializeField] private TMP_Text _finalCommonText;
+    [SerializeField] private TMP_Text _finalUncommonText;
+    [SerializeField] private TMP_Text _finalRareText;
+    [SerializeField] private TMP_Text _finalScoreText;
 
     private int _commonPoints;
     private int _uncommonPoints;
@@ -19,6 +26,8 @@ public class GameController : MonoBehaviour
     private float _timeRemaining;
     private int _displayedSeconds = -1;
     private bool _runGame;
+
+    public int TotalPoints => _commonPoints + 2 * _uncommonPoints + 3 * _rarePoints;
 
     // ------------------------------------------------------------------------
     // You don't need to code anything in this method :)
@@ -50,12 +59,9 @@ public class GameController : MonoBehaviour
     {
         _startGameUI.SetActive(false);
         _gameOverUI.SetActive(false);
-        
-        SetGameEnabled(true);
-
         _timeRemaining = _maxTimeSeconds;
-        
         UpdateTimerText();
+        SetGameEnabled(true);
     }
 
     private void UpdateTimerText()
@@ -79,9 +85,11 @@ public class GameController : MonoBehaviour
     private void EndGame()
     {
         SetGameEnabled(false);
+        _finalCommonText.text = $"{_commonPoints} common";
+        _finalUncommonText.text = $"{_uncommonPoints} uncommon";
+        _finalRareText.text = $"{_rarePoints} rare";
+        _finalScoreText.text = $"Final score: {TotalPoints}";
         _gameOverUI.SetActive(true);
-
-        // Update the final score text in the game over UI.
     }
 
     // ------------------------------------------------------------------------
@@ -91,31 +99,35 @@ public class GameController : MonoBehaviour
         Cursor.lockState = enabled ? CursorLockMode.Locked : CursorLockMode.None;
         _player.enabled = enabled;
         _runGame = enabled;
+        _liveScoreUI.SetActive(enabled);
     }
 
-    // ------------------------------------------------------------------------
-    // Add a paramter to this method to represent the item's rarity.
-    public void CollectItem ()
+    public void CollectItem(ItemRarity rarity) => ChangeItemCount(rarity, 1);
+
+    public void RemoveItem(ItemRarity rarity) => ChangeItemCount(rarity, -1);
+
+    private void ChangeItemCount(ItemRarity rarity, int change)
     {
-        // Using a SWITCH STATEMENT,
-        // based on the item's rarity, update the appropriate points variable.
-        
+        switch (rarity)
+        {
+            case ItemRarity.Common:
+                _commonPoints = Mathf.Max(0, _commonPoints + change);
+                break;
+            case ItemRarity.Uncommon:
+                _uncommonPoints = Mathf.Max(0, _uncommonPoints + change);
+                break;
+            case ItemRarity.Rare:
+                _rarePoints = Mathf.Max(0, _rarePoints + change);
+                break;
+        }
 
         UpdatePointsText();
     }
 
-    // ------------------------------------------------------------------------
-    public void RemoveItem ()
-    {
-        // Using a SWITCH STATEMENT,
-        // based on the item's rarity, update the appropriate points variable.
-        
-        UpdatePointsText();
-    }
-
-    // ------------------------------------------------------------------------
     private void UpdatePointsText()
     {
-        // Update your points text.
+        _liveCommonText.text = $"Common  {_commonPoints} ({_commonPoints} pts)";
+        _liveUncommonText.text = $"Uncommon  {_uncommonPoints} ({2 * _uncommonPoints} pts)";
+        _liveRareText.text = $"Rare  {_rarePoints} ({3 * _rarePoints} pts)";
     }
 }

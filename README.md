@@ -16,10 +16,10 @@ Their game is well-polished, despite that some large items could bounce into the
 
 ### Milestone 2
 #### Report 1
-TODO.
+Player movement is a bit glitchy. And the level is short but challenging. I tried many times to get on the left platform from here but I can't. The game objective is very clear though. I also like the checklist you did. The cat often get stuck while moving. It could stuck while moving horizontally or when it bounce a wall. I suppose it is a collider problem.
 
 #### Report 2
-TODO.
+The game added the scoreboard feature as required, but they haven't fix the movement problem I mentioned last time. Beside that, the new features added are promising.
 
 ## Open-Source Assets
 - [Ground textures and skybox](https://assetstore.unity.com/packages/3d/environments/landscapes/mountain-stylized-fantasy-environment-307488)

@@ -1,12 +1,16 @@
 using UnityEngine;
 
-// Add an enum to represent an item's rarity.
+public enum ItemRarity
+{
+    Common,
+    Uncommon,
+    Rare
+}
 
 [RequireComponent(typeof(Rigidbody))]
 public class Collectable : MonoBehaviour
 {
-    // Add a member varible to represent each collectable's rarity. Make sure
-    //      it can be tuned from the Inspector.
+    [SerializeField] private ItemRarity _rarity;
 
     private Collider[] _colliders;
     private bool[] _enabledBeforeCollection;
@@ -15,7 +19,8 @@ public class Collectable : MonoBehaviour
     private bool _collected;
     private float _canCollectAfter;
 
-    public bool CanCollect => !_collected && Time.time >= _canCollectAfter;
+    public ItemRarity Rarity => _rarity;
+    public bool CanCollect => !_collected && (_npc == null || !_npc.IsEjected) && Time.time >= _canCollectAfter;
     public float HalfSize { get; private set; }
 
     private void Awake()
@@ -82,7 +87,9 @@ public class Collectable : MonoBehaviour
         }
 
         _rigidbody.isKinematic = false;
+        _rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         _rigidbody.linearVelocity = Vector3.up * 4f;
         _rigidbody.angularVelocity = Vector3.zero;
+        _npc?.Eject();
     }
 }
